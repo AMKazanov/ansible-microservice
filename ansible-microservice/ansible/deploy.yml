@@ -1,0 +1,39 @@
+---
+- name: Развернуть микросервис на ВМ
+  hosts: rocky
+  become: true
+
+  tasks:
+    - name: Установить зависимости (python3, pip, packaging)
+      ansible.builtin.yum:
+        name:
+          - python3
+          - python3-pip
+          - python3-packaging
+        state: present
+
+    - name: Установить prometheus_client
+      ansible.builtin.pip:
+        name: prometheus_client
+
+    - name: Создать директорию для сервиса
+      ansible.builtin.file:
+        path: /home/rockyuser/app
+        state: directory
+        owner: rockyuser
+        group: rockyuser
+        mode: '0755'
+
+    - name: Скопировать Python скрипт
+      ansible.builtin.copy:
+        src: ../src/metrics_server.py   # ✅ указываем путь из ansible/ в src/
+        dest: /home/rockyuser/app/metrics_server.py
+        owner: rockyuser
+        group: rockyuser
+        mode: '0755'
+
+    - name: Запустить сервис
+      ansible.builtin.shell: |
+        nohup python3 /home/rockyuser/app/metrics_server.py > /home/rockyuser/app/service.log 2>&1 &
+      args:
+        executable: /bin/bash

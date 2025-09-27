@@ -1,0 +1,36 @@
+---
+- hosts: rocky
+  become: yes
+  tasks:
+    - name: Скопировать код и Dockerfile на ВМ
+      copy:
+        src: ../src/
+        dest: /opt/metrics_docker
+        owner: rockyuser
+        group: rockyuser
+        mode: "0755"
+
+    - name: Установить зависимости для Ansible Docker-модулей
+      ansible.builtin.pip:
+        name:
+          - requests
+          - docker
+        state: present
+        executable: pip3
+
+    - name: Собрать Docker-образ
+      community.docker.docker_image:
+        name: metrics-server
+        tag: latest
+        build:
+          path: /opt/metrics_docker
+        source: build
+
+    - name: Запустить контейнер с сервисом
+      community.docker.docker_container:
+        name: metrics-server
+        image: metrics-server:latest
+        state: started
+        restart_policy: always
+        published_ports:
+          - "8080:8080"
